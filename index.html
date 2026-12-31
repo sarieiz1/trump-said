@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>טראמפ אמר — הוא מכריז, אתם גוררים</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="משחק סאטירי: טראמפ מכריז, אתם גוררים. לממ&quot;ד או החוצה? ההכרזות מומצאות.">
+  <meta name="theme-color" content="#1b2150">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="he_IL">
+  <meta property="og:title" content="טראמפ אמר">
+  <meta property="og:description" content="הוא מכריז, אתם גוררים. כמה הכרזות תשרדו?">
+  <meta property="og:url" content="https://sarieiz1.github.io/trump-said/">
+  <meta property="og:image" content="https://sarieiz1.github.io/trump-said/assets/ui/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="טראמפ אמר — משחק סאטירי">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/ui/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/ui/icon-192.png">
+  <link rel="preload" href="assets/fonts/fredoka-hebrew-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="src/ui/style.css">
+</head>
+<body data-screen="title">
+  <canvas id="stage" aria-label="זירת המשחק: גררו את האיש לממ&quot;ד או החוצה"></canvas>
+
+  <div id="hud" class="hud" hidden>
+    <div class="topbar">
+      <div class="pill score" aria-label="ניקוד"><b id="score">0</b><span>הכרזות</span></div>
+      <div class="pill sanity" id="sanity" role="img" aria-label="מד שפיות מלא">
+        <span>שפיות</span><i></i><i></i><i></i>
+      </div>
+      <div class="spacer"></div>
+      <button class="round" id="btn-mute" type="button" aria-label="השתקה"><svg viewBox="0 0 24 24"><path class="on" d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="off" d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9.5l5 5M20.5 9.5l-5 5"/></svg></button>
+      <button class="round" id="btn-pause" type="button" aria-label="הפסקה"><svg viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12" stroke-width="4"/></svg></button>
+    </div>
+    <div class="bubble" id="bubble" aria-live="assertive">
+      <p id="say"></p>
+      <strong id="hint" hidden></strong>
+      <div class="clock"><i id="clock"></i></div>
+    </div>
+    <div class="place" id="place"><span id="place-name"></span><div class="steps" id="steps"></div></div>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+
+  <section class="screen title" id="screen-title">
+    <h1><img src="assets/ui/logo.webp" alt="טראמפ אמר" width="900" height="600"></h1>
+    <p class="slogan" data-brand="slogan"></p>
+    <div class="menu">
+      <button class="big gold" type="button" data-start="regular"><b>משחק רגיל</b><small data-best="regular"></small></button>
+      <button class="big blue" type="button" data-start="kids"><b>גרסת ילדים</b><small data-best="kids"></small></button>
+      <p class="how">יש הכרזה על <b>תקיפה</b>? גררו את האיש ל<b>ממ"ד</b>. מדברים על <b>הסכם</b>? גררו אותו <b>החוצה</b>. כבר במקום הנכון? אל תגעו.</p>
+      <p class="fine" data-brand="disclaimer"></p>
+      <p class="credit"><span data-brand="creditLabel"></span> <b data-brand="creator"></b></p>
+    </div>
+  </section>
+
+  <section class="screen shade" id="screen-pause" hidden>
+    <div class="card">
+      <h2>הפסקה</h2>
+      <p>המגעים נמשכים גם בלעדיכם.</p>
+      <button class="big gold" type="button" id="btn-resume"><b>ממשיכים</b></button>
+      <div class="row">
+        <button class="flat" type="button" id="btn-music" aria-pressed="true">מוזיקה: פועלת</button>
+        <button class="flat" type="button" id="btn-quit">למסך הפתיחה</button>
+      </div>
+      <p class="fine" data-brand="disclaimer"></p>
+    </div>
+  </section>
+
+  <section class="screen travel" id="screen-travel" hidden aria-live="polite">
+    <p id="travel-line"></p>
+    <div class="route" id="route"></div>
+  </section>
+
+  <section class="screen shade" id="screen-over" hidden>
+    <div class="card over">
+      <p class="ending" id="ending"></p>
+      <div class="result"><b id="final">0</b><span id="final-label">הכרזות מוצלחות</span></div>
+      <p class="best" id="best"></p>
+      <button class="big gold" type="button" id="btn-again"><b>יאללה, עוד סיבוב</b></button>
+      <div class="row">
+        <button class="flat" type="button" id="btn-share">שיתוף התוצאה</button>
+        <button class="flat" type="button" id="btn-home">למסך הפתיחה</button>
+      </div>
+      <p class="fine" data-brand="disclaimer"></p>
+      <p class="credit"><span data-brand="creditLabel"></span> <b data-brand="creator"></b></p>
+    </div>
+  </section>
+
+  <div class="loading" id="loading" hidden><i></i><span>רגע, הוא מנסח</span></div>
+  <noscript>המשחק דורש JavaScript.</noscript>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

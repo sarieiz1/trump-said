@@ -1,0 +1,13 @@
+{
+  "name": "trump-said",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "טראמפ אמר — הוא מכריז, אתם גוררים. משחק דפדפן סאטירי.",
+  "scripts": {
+    "start": "node tools/serve.js",
+    "test": "node --test tests/unit/*.test.js",
+    "sim": "node tools/simulate.js",
+    "e2e": "node tests/e2e/run.js"
+  }
+}
