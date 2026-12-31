@@ -283,9 +283,9 @@ $('btn-music').addEventListener('click', () => {
 });
 $('btn-share').addEventListener('click', async () => {
   const n = game.score;
-  const mode = game.mode === MODES.kids ? ' (גרסת ילדים)' : '';
-  const text = `טראמפ אמר, ואני שרדתי ${n === 1 ? 'הכרזה אחת' : `${n} הכרזות`}${mode}. ${$('ending').textContent}\nכמה תשרדו אתם?`;
-  const how = await shareResult({ text, url: location.origin + location.pathname });
+  // The link is part of the text, so the blank lines look the same in every app.
+  const text = `הצלחתי להבין ${n === 1 ? 'הכרזה אחת' : `${n} הכרזות`} של טראמפ!\nוגם זה לא היה קל... 😂\nנראה אתכם מצליחים יותר!\n\n${BRAND.url}`;
+  const how = await shareResult({ text });
   if (how === 'copied') $('btn-share').textContent = 'הועתק! אפשר להדביק';
   if (how === 'failed') $('btn-share').textContent = 'השיתוף לא נתמך כאן';
 });

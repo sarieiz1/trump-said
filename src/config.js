@@ -7,6 +7,7 @@ export const BRAND = {
   creator: 'שרי אייזנבך',
   disclaimer: 'משחק סאטירי, ההכרזות מומצאות. במציאות פועלים לפי הנחיות פיקוד העורף בלבד.',
   storagePrefix: 'trump-said',
+  url: 'https://sarieiz1.github.io/trump-said/',
 };
 
 // All times are in milliseconds. The values were chosen with tools/simulate.js (see docs/BALANCE.md).

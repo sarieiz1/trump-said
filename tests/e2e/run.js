@@ -215,8 +215,13 @@ const tests = {
     await page.click('#btn-share');
     await page.waitForFunction(() => document.querySelector('#btn-share').textContent.includes('הועתק'));
     const clip = await page.evaluate(() => navigator.clipboard.readText());
-    assert.match(clip, /טראמפ אמר/);
-    assert.match(clip, /http/);
+    assert.equal(clip, 'הצלחתי להבין הכרזה אחת של טראמפ!\nוגם זה לא היה קל... 😂\nנראה אתכם מצליחים יותר!\n\nhttps://sarieiz1.github.io/trump-said/');
+    // the phone's own share sheet gets the same message, once, with one link
+    await page.evaluate(() => { navigator.share = async (d) => { window.shared = d; }; window.__game.game.score = 7; });
+    await page.click('#btn-share');
+    const shared = await page.evaluate(() => window.shared);
+    assert.equal(shared.url, undefined);
+    assert.equal(shared.text, clip.replace('הכרזה אחת', '7 הכרזות'));
     assert.deepEqual(await page.evaluate(() => [localStorage['trump-said:best:regular'], localStorage['trump-said:best:kids'] ?? null]), ['1', null]);
     const fits = await page.evaluate(() => { const r = document.querySelector('.over').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
     assert.ok(fits, 'the ending card must fit the screen');

@@ -30,22 +30,21 @@ export const records = {
 };
 
 /** Returns 'shared', 'copied', 'cancelled' or 'failed'. */
-export async function shareResult({ text, url }) {
+export async function shareResult({ text }) {
   if (navigator.share) {
     try {
-      await navigator.share({ title: BRAND.title, text, url });
+      await navigator.share({ title: BRAND.title, text });
       return 'shared';
     } catch (e) {
       if (e.name === 'AbortError') return 'cancelled';
     }
   }
-  const full = `${text}\n${url}`;
   try {
-    await navigator.clipboard.writeText(full);
+    await navigator.clipboard.writeText(text);
     return 'copied';
   } catch { /* fall through to the old way */ }
   const area = document.createElement('textarea');
-  area.value = full;
+  area.value = text;
   area.style.cssText = 'position:fixed;opacity:0';
   document.body.append(area);
   area.select();
