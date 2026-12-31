@@ -231,6 +231,40 @@ const tests = {
     assert.equal((await state(page)).score, 0);
     return page;
   },
+  async 'visit counter: right numbers when reachable, harmless when blocked'(device) {
+    // The published address, answered by the files under test. No request reaches the real counter.
+    const site = 'https://sarieiz1.github.io/trump-said/';
+    for (const blocked of [false, true]) {
+      const context = await browser.newContext(DEVICES[device]);
+      const hits = [];
+      await context.route('https://trump-said.goatcounter.com/**', (r) => {
+        hits.push(Object.fromEntries(new URL(r.request().url()).searchParams));
+        return blocked ? r.abort() : r.fulfill({ status: 200, body: '' });
+      });
+      await context.route(`${site}**`, async (r) => r.fulfill({ response: await r.fetch({ url: r.request().url().replace(site, base) }) }));
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.addInitScript(() => {
+        Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
+        navigator.share = async () => {};
+      });
+      await page.goto(`${site}?test&seed=4`);
+      await start(page, 'kids');
+      await page.evaluate(() => { window.__game.game.sanity = 1; window.__game.game.score = 12; });
+      await phase(page, 'window');
+      await toSide(page, (await state(page)).cat !== 'shelter');
+      await page.waitForSelector('#screen-over:not([hidden])', { timeout: 15000 });
+      await page.click('#btn-share');
+      await page.click('#btn-again');
+      await phase(page, 'window');
+      assert.deepEqual(hits.map((h) => h.p), ['/', 'start-kids', 'end-kids-10-19', 'share', 'start-kids']);
+      assert.deepEqual(hits.map((h) => h.e), [undefined, 'true', 'true', 'true', 'true']);
+      assert.deepEqual(errors, []);
+      if (blocked) return page;
+      await context.close();
+    }
+  },
   async 'modes: hint only for children, neutral regular game'(device) {
     const page = await open(device);
     await start(page, 'kids');

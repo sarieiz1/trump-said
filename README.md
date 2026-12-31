@@ -22,5 +22,6 @@
 | חוקי המשחק (ללא תצוגה) | `src/core/` |
 | ציור, דמות, טראמפ, פריסה | `src/view/` |
 | סאונד (מסונתז בקוד) | `src/audio.js` |
+| מונה GoatCounter (כניסות, התחלות, סיומים, שיתופים) | `src/stats.js`, כתובת ב-`src/config.js` |
 
 מסמכים: [איזון ובדיקות](docs/BALANCE.md) · [מקורות ורישוי](docs/ASSETS.md) · [שפה חזותית](assets/STYLE.md)

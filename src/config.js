@@ -8,6 +8,7 @@ export const BRAND = {
   disclaimer: 'משחק סאטירי, ההכרזות מומצאות. במציאות פועלים לפי הנחיות פיקוד העורף בלבד.',
   storagePrefix: 'trump-said',
   url: 'https://sarieiz1.github.io/trump-said/',
+  counter: 'https://trump-said.goatcounter.com/count', // empty string turns counting off
 };
 
 // All times are in milliseconds. The values were chosen with tools/simulate.js (see docs/BALANCE.md).

@@ -5,6 +5,7 @@ import { Game } from './core/game.js';
 import { createRng } from './core/rng.js';
 import { Input } from './input.js';
 import { haptic, records, shareResult, store } from './platform.js';
+import { countEnd, countShare, countStart, countVisit } from './stats.js';
 import { Hud, routeHtml } from './ui/hud.js';
 import { Actor } from './view/actor.js';
 import { Announcer } from './view/announcer.js';
@@ -79,6 +80,7 @@ async function start(modeId) {
   paused = false;
   const seed = params.has('seed') ? Number(params.get('seed')) : undefined;
   game = new Game(modeId, { rng: createRng(seed), on: onGame });
+  countStart(game.mode);
   effects.list = [];
   hud.clear();
   hud.score(0);
@@ -198,6 +200,7 @@ function finish({ score }) {
   audio.stopMusic();
   const mode = game.mode.id;
   const isNew = records.submit(mode, score);
+  countEnd(game.mode, score);
   audio.play(isNew ? 'record' : 'over');
   let line = pick(ENDINGS);
   while (line === lastEnding) line = pick(ENDINGS);
@@ -283,6 +286,7 @@ $('btn-music').addEventListener('click', () => {
 });
 $('btn-share').addEventListener('click', async () => {
   const n = game.score;
+  countShare();
   // The link is part of the text, so the blank lines look the same in every app.
   const text = `הצלחתי להבין ${n === 1 ? 'הכרזה אחת' : `${n} הכרזות`} של טראמפ!\nוגם זה לא היה קל... 😂\nנראה אתכם מצליחים יותר!\n\n${BRAND.url}`;
   const how = await shareResult({ text });
@@ -311,6 +315,7 @@ document.addEventListener('gesturestart', (e) => e.preventDefault());
 paintSound();
 refreshTitle();
 show('title');
+countVisit();
 
 loadCore().catch(() => {});
 assets.place(PLACES[0], window.innerWidth > window.innerHeight * 1.05).catch(() => {});
