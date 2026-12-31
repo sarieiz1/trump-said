@@ -6,8 +6,9 @@ import { DEVICES } from './devices.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const [only, devices = 'phone,side,desktop'] = process.argv.slice(2);
-const server = await serve(0);
-const base = `http://localhost:${server.address().port}/`;
+// BASE=https://... runs the same tests against the published game
+const server = process.env.BASE ? null : await serve(0);
+const base = process.env.BASE ?? `http://localhost:${server.address().port}/`;
 const browser = await chromium.launch();
 let failed = 0;
 
@@ -124,9 +125,9 @@ const tests = {
     await start(page);
     await phase(page, 'window');
     const bad = await page.evaluate(async () => {
-      const { inShelter } = await import('/src/core/geometry.js');
-      const { PLACES } = await import('/src/config.js');
-      const { SPRITES } = await import('/src/data/scenes.js');
+      const { inShelter } = await import(document.baseURI.split('?')[0] + 'src/core/geometry.js');
+      const { PLACES } = await import(document.baseURI.split('?')[0] + 'src/config.js');
+      const { SPRITES } = await import(document.baseURI.split('?')[0] + 'src/data/scenes.js');
       const { actor: a, stage: s, assets } = window.__game;
       window.__game.game.update = () => {}; // rules stand still, only the man moves
       const bad = [];
@@ -258,8 +259,8 @@ const tests = {
     await start(page, 'kids');
     await phase(page, 'window');
     const bad = await page.evaluate(async () => {
-      const { ANNOUNCEMENTS } = await import('/src/announcements.js');
-      const { Hud } = await import('/src/ui/hud.js');
+      const { ANNOUNCEMENTS } = await import(document.baseURI.split('?')[0] + 'src/announcements.js');
+      const { Hud } = await import(document.baseURI.split('?')[0] + 'src/ui/hud.js');
       const hud = new Hud();
       hud.layout(window.__game.stage.layout);
       const bad = [];
@@ -279,7 +280,7 @@ const tests = {
   async 'place change: score and sanity stay, clock waits, next pictures arrive'(device) {
     const page = await open(device);
     await start(page);
-    const n = await page.evaluate(async () => { const { SPRITES } = await import('/src/data/scenes.js'); return Object.keys(SPRITES).length; });
+    const n = await page.evaluate(async () => { const { SPRITES } = await import(document.baseURI.split('?')[0] + 'src/data/scenes.js'); return Object.keys(SPRITES).length; });
     for (let i = 1; i < n; i++) {
       await page.evaluate(() => { const g = window.__game.game; g.placeScore = 9; });
       await phase(page, 'window');
@@ -364,6 +365,6 @@ const worker = async () => {
 };
 await Promise.all(Array.from({ length: 4 }, worker));
 await browser.close();
-server.close();
+server?.close();
 console.log(failed ? `${failed} failed` : 'all browser tests passed');
 process.exit(failed ? 1 : 0);
