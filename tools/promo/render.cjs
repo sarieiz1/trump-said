@@ -1,5 +1,5 @@
 // Renders the two promo videos from the recorded shots.
-// usage: node tools/promo/render.cjs <rawDir> <workDir> [sq|v|all] [--stills n,n,...]
+// usage: node tools/promo/render.cjs <rawDir> <workDir> [sq|v|all|sq-calm,v-calm] [--stills n,n,...]
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '../..');
 const [raw, work, which = 'all'] = process.argv.slice(2);
 const si = process.argv.indexOf('--stills');
 const stills = si > 0 ? process.argv[si + 1].split(',').map(Number) : null;
-const NAMES = { sq: 'trump-said-linkedin-1x1', v: 'trump-said-whatsapp-9x16' };
+const NAMES = { sq: 'trump-said-linkedin-1x1', v: 'trump-said-whatsapp-9x16', 'sq-calm': 'trump-said-linkedin-1x1-calm', 'v-calm': 'trump-said-whatsapp-9x16-calm' };
 const TYPES = { '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.css': 'text/css' };
 const FONTS = fs.readdirSync(path.join(root, 'assets/fonts')).filter((f) => f.endsWith('.woff2'));
 const css = fs.readFileSync(path.join(root, 'src/ui/style.css'), 'utf8').match(/@font-face\s*{[^}]*}/g).join('\n').replace(/url\(["']?\.\.\/\.\.\//g, 'url(/');
@@ -89,7 +89,7 @@ async function make(browser, fmt) {
   execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', '30', '-i', path.join(dir, '%04d.jpg'),
     '-f', 's16le', '-ar', '48000', '-ac', '2', '-i', pcm,
     '-vf', 'scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p',
-    '-c:v', 'libx264', '-preset', 'slow', ...(fmt === 'v' ? ['-crf', '23', '-maxrate', '5M', '-bufsize', '10M'] : ['-crf', '19']), '-profile:v', 'high', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
+    '-c:v', 'libx264', '-preset', 'slow', ...(fmt.startsWith('v') ? ['-crf', '23', '-maxrate', '5M', '-bufsize', '10M'] : ['-crf', '19']), '-profile:v', 'high', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
     '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k',
     '-t', String(total / 30), '-movflags', '+faststart', mp4]);
   console.log(fmt, 'frames', total, 'seconds', (total / 30).toFixed(1), mp4);
@@ -97,6 +97,6 @@ async function make(browser, fmt) {
 
 (async () => {
   const browser = await chromium.launch();
-  await Promise.all((which === 'all' ? ['sq', 'v'] : [which]).map((f) => make(browser, f)));
+  await Promise.all((which === 'all' ? ['sq', 'v'] : which.split(',')).map((f) => make(browser, f)));
   await browser.close();
 })();

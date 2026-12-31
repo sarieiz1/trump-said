@@ -52,6 +52,21 @@ const EDITS = {
   },
 };
 
+// The calm cut: fewer moments, each given time. Dissolves instead of pushes, two slow zooms.
+const round = (shot, from, to, first, second, colour, zoom) => ({ pieces: [[shot, from, to]], zoom, cap: [[8, 0, first], [40, 1, second, colour]] });
+const calmRounds = [
+  round('c-attack', 0, 150, 'הוא מכריז על תקיפה?', 'גררו לממ"ד!', RED),
+  round('c-deal', 0, 174, 'מדברים על עסקה?', 'גררו החוצה!', GREEN, [[122, 1], [156, 1.38]]),
+  { pieces: [['c-nap', 20, 180]], zoom: [[98, 1], [134, 1.42]], cap: [[8, 0, 'ובזמן שמחכים בממ"ד...'], [78, 1, 'אפשר לנמנם 😴', NAVY]] },
+  { pieces: [['c-wedding', 0, 102]], cap: [[6, 0, 'וממשיכים'], [20, 1, 'גם בחתונה', NAVY]] },
+  { pieces: [['c-vacation', 0, 102]], cap: [[6, 0, 'ואפילו'], [20, 1, 'בחופשה', NAVY]] },
+];
+EDITS['sq-calm'] = { size: [1440, 1440], music: 'home', calm: true, timeline: [{ card: 'intro', len: 75 }, ...calmRounds, { card: 'end', len: 135 }] };
+EDITS['v-calm'] = { size: [1080, 1920], music: 'home', calm: true, timeline: [
+  { pieces: [['c-attack', 8, 150]], cap: [[0, 0, 'הוא מכריז על תקיפה?'], [34, 1, 'גררו לממ"ד!', RED]] }, // opens with bubble and question already there
+  ...calmRounds.slice(1), { card: 'end', len: 135 },
+] };
+
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const out3 = (t) => 1 - (1 - clamp(t, 0, 1)) ** 3;
 const back = (t) => { const k = clamp(t, 0, 1) - 1; return 1 + 2.7 * k ** 3 + 1.7 * k ** 2; };
@@ -70,7 +85,7 @@ function image(src) {
 let format, edit, canvas, ctx, W, H, metas = {}, segments = [], total = 0, art = {};
 
 window.setup = async (fmt) => {
-  format = fmt;
+  format = fmt.split('-')[0]; // 'sq-calm' is the square format, cut differently
   edit = EDITS[fmt];
   [W, H] = edit.size;
   canvas = document.querySelector('canvas');
@@ -82,7 +97,7 @@ window.setup = async (fmt) => {
     const len = s.card ? s.len : s.pieces.reduce((n, [, a, b]) => n + b - a, 0);
     segments.push({ ...s, start: total, len });
     total += len;
-    for (const [id] of s.pieces ?? []) metas[id] ??= await (await fetch(`/raw/${fmt}/${id}/meta.json`)).json();
+    for (const [id] of s.pieces ?? []) metas[id] ??= await (await fetch(`/raw/${format}/${id}/meta.json`)).json();
   }
   for (const [k, f] of [['logo', 'logo'], ['tall', 'title-portrait'], ['wide', 'title-landscape'], ['curtain', 'curtain']]) art[k] = await image(`/assets/ui/${f}.webp`);
   await Promise.all([document.fonts.load('900 80px Rubik', 'אבג abc ?!.,'), document.fonts.load('700 80px Fredoka', 'אבג abc ?!.,–'), document.fonts.load('80px "Noto Color Emoji"', '😴')]);
@@ -94,10 +109,10 @@ window.soundtrack = () => {
   const events = [];
   for (const s of segments) {
     if (s.card) {
-      events.push({ t: s.start / FPS, name: s.card === 'end' ? 'record' : 'travel' });
+      if (!edit.calm || s.card === 'end' || !s.start) events.push({ t: s.start / FPS, name: s.card === 'end' ? 'record' : 'travel' });
       continue;
     }
-    events.push({ t: s.start / FPS, name: 'whoosh' });
+    if (!edit.calm) events.push({ t: s.start / FPS, name: 'whoosh' });
     let at = s.start;
     for (const [id, a, b] of s.pieces) {
       // a sound that started just before the cut still belongs to the first frame
@@ -134,12 +149,13 @@ function rrect(x, y, w, h, r, fill, border, bw = 8) {
 }
 
 /** A label that pops in. */
-function pill(str, x, y, { size, fill, color = '#fff', border = '#fff', max, k = 1, font = 'Rubik', tilt = 0 }) {
+function pill(str, x, y, { size, fill, color = '#fff', border = '#fff', max, k = 1, font = 'Rubik', tilt = 0, soft = false }) {
   if (k <= 0) return;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(tilt);
-  const s = back(k);
+  if (soft) ctx.globalAlpha = clamp(k, 0, 1);
+  const s = soft ? 0.9 + 0.1 * out3(k) : back(k);
   ctx.scale(s, s);
   ctx.font = `900 ${size}px ${font}, "Noto Color Emoji"`;
   ctx.direction = 'rtl';
@@ -327,12 +343,12 @@ async function game(s, f, prev) {
   ctx.roundRect(R.x, R.y, R.w, R.h, R.r);
   ctx.clip();
   const slide = 7;
-  if (prev && !prev.card && f < slide && !s.travel) { // push the previous scene out
+  if (!edit.calm && prev && !prev.card && f < slide && !s.travel) { // push the previous scene out
     const e = out3(f / slide);
     await footage(prev, prev.len - 1, R.w * e);
     await footage(s, f, -R.w * (1 - e));
   } else await footage(s, f, 0);
-  if (f < 3 && prev?.card) { ctx.fillStyle = `rgba(255,255,255,${0.6 * (1 - f / 3)})`; ctx.fillRect(R.x, R.y, R.w, R.h); }
+  if (!edit.calm && f < 3 && prev?.card) { ctx.fillStyle = `rgba(255,255,255,${0.6 * (1 - f / 3)})`; ctx.fillRect(R.x, R.y, R.w, R.h); }
   ctx.restore();
 
   const cx = format === 'sq' ? 1127 : W / 2;
@@ -347,7 +363,7 @@ async function game(s, f, prev) {
     ctx.fillRect(0, R.y - 7, W, 7);
   }
   for (const [at, line, str, color] of s.cap ?? []) {
-    const k = (f - at + (at === 0 ? (s.start ? 3 : 8) : 0)) / 8;
+    const k = (f - at + (at === 0 ? (s.start ? 3 : edit.calm ? 12 : 8) : 0)) / (edit.calm ? 12 : 8);
     if (k <= 0) continue;
     if (format === 'sq') {
       if (line === 0) {
@@ -356,27 +372,42 @@ async function game(s, f, prev) {
         ctx.globalAlpha = clamp(k * 2, 0, 1);
         rows.forEach((row, i) => text(row, cx, 640 - (rows.length - 1) * 68 + i * 136 + (1 - out3(k)) * 40, { size: 118, max: 560, stroke: NAVY, lw: 16 }));
         ctx.globalAlpha = 1;
-      } else pill(str, cx, 890, { size: 112, fill: color, max: 470, k, tilt: -0.035 });
+      } else pill(str, cx, 890, edit.calm ? { size: 100, fill: color, max: 500, k, soft: true } : { size: 112, fill: color, max: 470, k, tilt: -0.035 });
     } else if (line === 0) {
       ctx.globalAlpha = clamp(k * 2, 0, 1);
       text(str, cx, 184 + (1 - out3(k)) * 30, { size: 84, max: 1000, stroke: NAVY, lw: 14 });
       ctx.globalAlpha = 1;
-    } else pill(str, cx, 288, { size: 84, fill: color, max: 900, k, tilt: -0.02 });
+    } else pill(str, cx, 288, { size: 84, fill: color, max: 900, k, tilt: edit.calm ? 0 : -0.02, soft: edit.calm });
   }
 }
 
-window.render = async (n) => {
-  const i = segments.findIndex((s) => n >= s.start && n < s.start + s.len);
+async function draw(i, f) {
   const s = segments[i];
-  const f = n - s.start;
   ctx.fillStyle = NAVY;
   ctx.fillRect(0, 0, W, H);
   if (s.card) {
     card(s.card, f, s.len);
-    if (s.start && f < 8) { // open like a flash
+    if (!edit.calm && s.start && f < 8) { // open like a flash
       ctx.fillStyle = `rgba(255,255,255,${0.85 * (1 - f / 8)})`;
       ctx.fillRect(0, 0, W, H);
     }
   } else await game(s, f, segments[i - 1]);
+}
+
+const under = document.createElement('canvas');
+window.render = async (n) => {
+  const i = segments.findIndex((s) => n >= s.start && n < s.start + s.len);
+  const f = n - segments[i].start;
+  const dissolve = 12;
+  if (edit.calm && i && f < dissolve) { // the last picture of the previous part fades away over this one
+    await draw(i - 1, segments[i - 1].len - 1);
+    under.width = W;
+    under.height = H;
+    under.getContext('2d').drawImage(canvas, 0, 0);
+    await draw(i, f);
+    ctx.globalAlpha = 1 - (f + 1) / (dissolve + 1);
+    ctx.drawImage(under, 0, 0);
+    ctx.globalAlpha = 1;
+  } else await draw(i, f);
   return canvas.toDataURL('image/jpeg', 0.95);
 };

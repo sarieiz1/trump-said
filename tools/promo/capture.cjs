@@ -22,6 +22,12 @@ const SHOTS = [
   { id: 'wedding', place: 3, from: 'shelter', cat: 'outside', text: 'השיחות מתקדמות מצוין!', to: 'left', press: 14, release: 34, n: 120, score: 34 },
   { id: 'vacation', place: 4, from: 'shelter', cat: 'outside', text: 'לא תוקפים. מדברים!', to: 'left', press: 14, release: 34, n: 130, score: 41 },
   { id: 'vrun', place: 4, zone: 'left', cat: 'shelter', text: 'הלילה יהיה רועש. מאוד רועש', to: 'chair', press: 10, release: 30, n: 90, score: 42 },
+  // the calm cut: time to read the announcement before the finger moves, and a slower drag
+  { id: 'c-attack', place: 0, zone: 'left', cat: 'shelter', text: 'המטוסים כבר באוויר', to: 'chair', press: 48, release: 78, n: 152, score: 3 },
+  { id: 'c-deal', place: 0, from: 'shelter', cat: 'outside', text: 'זו תהיה עסקת המאה!', to: 'middle', press: 50, release: 80, n: 176, score: 4 },
+  { id: 'c-nap', place: 0, zone: 'right', cat: 'shelter', text: 'הם ניתקו לי את הטלפון. תוקפים!', to: 'mattress', press: 44, release: 74, n: 182, score: 9 },
+  { id: 'c-wedding', place: 3, from: 'shelter', cat: 'outside', text: 'השיחות מתקדמות מצוין!', to: 'left', press: 34, release: 60, n: 104, score: 34 },
+  { id: 'c-vacation', place: 4, from: 'shelter', cat: 'outside', text: 'לא תוקפים. מדברים!', to: 'left', press: 34, release: 60, n: 104, score: 41 },
   { id: 'oops', place: 0, zone: 'right', cat: 'shelter', text: 'קודם תוקפים, אחר כך מצייצים', n: 95, judge: 36, score: 7 },
 ];
 
