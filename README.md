@@ -11,6 +11,8 @@
     npm run sim        # סימולציית איזון
     npm run e2e        # בדיקות דפדפן (דורש Playwright + Chromium)
 
+סרטוני הפרומו נמצאים ב-`marketing/`, ונבנים מהמשחק עצמו: `node tools/promo/capture.cjs <dir>` ואז `node tools/promo/render.cjs <dir> <workdir>` (דורש Playwright ו-ffmpeg).
+
 פרסום ב-GitHub Pages: ‏Settings ← Pages ← Deploy from a branch, תיקיית `/ (root)`.
 
 ## איפה משנים מה
