@@ -5,7 +5,7 @@ import { serve } from '../../tools/serve.js';
 import { DEVICES } from './devices.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
-const only = process.argv[2];
+const [only, devices = 'phone,side,desktop'] = process.argv.slice(2);
 const server = await serve(0);
 const base = `http://localhost:${server.address().port}/`;
 const browser = await chromium.launch();
@@ -159,7 +159,7 @@ const tests = {
     await start(page);
     await phase(page, 'window');
     const s = await state(page);
-    await drag(page, s.man, s.shelter, { hold: true });
+    const release = await drag(page, s.man, s.shelter, { hold: true });
     await page.evaluate(() => {
       Object.defineProperty(document, 'hidden', { value: true, configurable: true });
       document.dispatchEvent(new Event('visibilitychange'));
@@ -170,10 +170,11 @@ const tests = {
     await page.waitForTimeout(1500);
     const b = await state(page);
     assert.equal(b.t, a.t);
+    await release(); // the finger or button lifts while the game is paused
     await page.click('#btn-resume');
-    await page.waitForTimeout(200);
+    await page.waitForFunction((t) => window.__game.game.t > t, a.t);
     const c = await state(page);
-    assert.ok(c.t > a.t && c.t < a.t + 700, `${a.t} -> ${c.t}`);
+    assert.ok(c.t < a.t + 700, `${a.t} -> ${c.t}`);
     return page;
   },
   async 'rotation keeps the side and pauses; small resize does not'(device) {
@@ -265,8 +266,10 @@ const tests = {
       for (const [cat, list] of Object.entries(ANNOUNCEMENTS)) for (const text of list) for (const kids of [true, false]) {
         hud.announce(text, cat, kids);
         const size = parseFloat(getComputedStyle(document.querySelector('#say')).fontSize);
-        const b = document.querySelector('#bubble');
-        if (b.scrollHeight > b.clientHeight + 1 || size < 17) bad.push([text, kids, size]);
+        const parts = [...document.querySelectorAll('#say, #hint')].filter((e) => !e.hidden);
+        const tall = parts.reduce((s, e) => s + e.offsetHeight, 0) + 32 > document.querySelector('#bubble').clientHeight;
+        const wide = parts.some((e) => e.scrollWidth > document.querySelector('#bubble').clientWidth - 20);
+        if (tall || wide || size < 17) bad.push([text, kids, size, tall, wide]);
       }
       return bad;
     });
@@ -296,6 +299,31 @@ const tests = {
     assert.deepEqual(page.problems, []);
     return page;
   },
+  async 'leaving the app between places never traps the player'(device) {
+    const page = await open(device);
+    await start(page);
+    await page.evaluate(() => { window.__game.game.placeScore = 9; });
+    await phase(page, 'window');
+    await toSide(page, (await state(page)).cat === 'shelter');
+    await phase(page, 'travel');
+    await page.keyboard.press('Escape');
+    assert.equal((await state(page)).paused, true);
+    await page.waitForTimeout(700);
+    await page.click('#btn-resume');
+    await phase(page, 'window');
+    assert.equal((await state(page)).place, 'work');
+    await page.evaluate(() => { window.__game.game.placeScore = 9; });
+    await toSide(page, (await state(page)).cat === 'shelter');
+    await phase(page, 'travel');
+    await page.keyboard.press('Escape');
+    await page.click('#btn-quit');
+    await start(page);
+    await phase(page, 'window');
+    assert.equal((await state(page)).place, 'home');
+    assert.equal(await page.isVisible('#screen-travel'), false);
+    assert.deepEqual(page.problems, []);
+    return page;
+  },
   async 'sound: starts after a tap, mutes, stays muted'(device) {
     const page = await open(device);
     await start(page);
@@ -320,7 +348,7 @@ const tests = {
   },
 };
 
-const jobs = Object.entries(tests).filter(([n]) => !only || n.includes(only)).flatMap(([name, run]) => ['phone', 'side', 'desktop'].map((device) => ({ name, run, device })));
+const jobs = Object.entries(tests).filter(([n]) => !only || only === 'all' || n.includes(only)).flatMap(([name, run]) => devices.split(',').map((device) => ({ name, run, device })));
 const worker = async () => {
   for (let job; (job = jobs.shift()); ) {
     const label = `${job.device.padEnd(8)} ${job.name}`;

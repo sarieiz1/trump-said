@@ -112,6 +112,8 @@ function resume() {
 function quit() {
   paused = false;
   game = null;
+  loadingPlace = false;
+  $('screen-travel').hidden = true;
   audio.stopMusic();
   refreshTitle();
   show('title');
@@ -128,7 +130,7 @@ function onGame(type, e) {
       const ms = Math.min(1900, 520 + e.text.length * 42);
       announcer.speak(ms);
       audio.play('flash');
-      setTimeout(() => !paused && audio.talk(ms - 200), 260);
+      setTimeout(() => !paused && screen === 'play' && audio.talk(ms - 200), 260);
       return;
     }
     case 'result':
@@ -175,13 +177,15 @@ function travel({ place, cycle }) {
   el.hidden = false;
   // The next pictures were fetched long ago; if the network is slow the clock simply waits.
   loadingPlace = true;
+  const trip = game;
   const swap = () =>
-    assets.place(place, stage.wide).then(() => {
+    game === trip && assets.place(place, stage.wide).then(() => {
       setTimeout(() => {
+        if (game !== trip) return;
         relayout(true);
         hud.place(place, 0);
         loadingPlace = false;
-        audio.startMusic(place);
+        if (!paused) audio.startMusic(place);
         const next = PLACES[(PLACES.indexOf(place) + 1) % PLACES.length];
         assets.place(next, stage.wide).catch(() => {});
       }, 420);

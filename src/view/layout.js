@@ -39,10 +39,10 @@ export function computeLayout(w, h, safe, map) {
   const dw = iw * scale;
   const dh = ih * scale;
   out.scale = scale;
-  // Spare height goes above and below; missing height is taken from the shelter floor first.
+  // Spare height goes above and below; missing height is taken from the shelter floor.
   const spare = s.h - dh;
   out.ox = s.x + (s.w - dw) / 2;
-  out.oy = spare >= 0 ? s.y + spare / 2 : s.y + spare * (wide ? 0.25 : 0.02);
+  out.oy = spare >= 0 ? s.y + spare / 2 : s.y;
   out.card = { x: Math.max(s.x, out.ox), y: Math.max(s.y, out.oy), w: Math.min(s.w, dw), h: Math.min(s.h, dh) };
   out.view = {
     x0: (out.card.x - out.ox) / scale, y0: (out.card.y - out.oy) / scale,

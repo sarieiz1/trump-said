@@ -1,4 +1,4 @@
-import { SPRITES } from '../data/scenes.js';
+import { SCENES, SPRITES } from '../data/scenes.js';
 
 /** Loads pictures once and keeps them. A failed picture is retried on the next request. */
 export class Assets {
@@ -29,14 +29,21 @@ export class Assets {
     return this.load(name, `assets/sprites/${name}.webp`);
   }
 
-  place(id, wide) {
+  #needs(id, wide) {
     const { core, act, shelter } = SPRITES[id];
     const o = wide ? 'landscape' : 'portrait';
-    return Promise.all([this.load(`bg-${id}-${o}`, `assets/places/${id}-${o}.webp`), ...[core, act, shelter].map((s) => this.sprite(s))]);
+    const people = SCENES[id][o].people.map(([sheet]) => sheet);
+    return { bg: [`bg-${id}-${o}`, `assets/places/${id}-${o}.webp`], sheets: [...new Set([core, act, shelter, ...people])] };
+  }
+
+  /** Everything one place needs in one orientation. */
+  place(id, wide) {
+    const { bg, sheets } = this.#needs(id, wide);
+    return Promise.all([this.load(...bg), ...sheets.map((s) => this.sprite(s))]);
   }
 
   hasPlace(id, wide) {
-    const { core, act, shelter } = SPRITES[id];
-    return [`bg-${id}-${wide ? 'landscape' : 'portrait'}`, core, act, shelter].every((k) => this.images[k]);
+    const { bg, sheets } = this.#needs(id, wide);
+    return [bg[0], ...sheets].every((k) => this.images[k]);
   }
 }

@@ -89,7 +89,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .menu .fine { padding: 5px 12px; border-radius: 12px; background: rgba(255, 250, 238, .88); opacity: 1; }
 .menu .credit { padding: 2px 14px; border-radius: 12px; background: rgba(255, 250, 238, .88); }
 
-.shade { justify-content: center; background: rgba(14, 17, 52, .66); padding: 14px; overflow-y: auto; }
+.shade { z-index: 2; justify-content: center; background: rgba(14, 17, 52, .66); padding: 14px; overflow-y: auto; }
 .card { width: min(100%, 400px); margin: auto; padding: 22px 22px 18px; border-radius: 30px; background: var(--cream); display: flex; flex-direction: column; gap: 15px; align-items: center; text-align: center; box-shadow: 0 0 0 5px var(--gold), 0 24px 50px rgba(0, 0, 0, .45); animation: rise .35s cubic-bezier(.2, 1.4, .5, 1); }
 .card h2 { font: 700 32px/1 Fredoka, sans-serif; }
 .card .big { margin: 4px 0 6px; width: calc(100% - 8px); }
@@ -100,9 +100,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .best { font-size: 16px; }
 .best.new { padding: 4px 16px; border-radius: 14px; background: var(--gold); font-weight: 700; }
 
-.travel { justify-content: center; gap: 26px; background: var(--navy); color: #fff; animation: curtain .35s ease-out; text-align: center; padding: 20px; }
+.travel { justify-content: center; gap: 26px; background: var(--navy) url(../../assets/ui/curtain.webp) 40% 100% / cover; color: #fff; animation: curtain .35s ease-out; text-align: center; padding: 20px; }
 .travel.out { animation: curtain-out .3s ease-in forwards; }
-.travel p { font: 700 30px/1.2 Fredoka, sans-serif; text-wrap: balance; }
+.travel p { text-shadow: 0 3px 10px #0b0e2c; font: 700 30px/1.2 Fredoka, sans-serif; text-wrap: balance; }
 .route { display: flex; gap: clamp(6px, 2vw, 22px); }
 .route div { width: clamp(54px, 16vw, 104px); display: grid; justify-items: center; gap: 4px; font: 600 15px/1.2 Fredoka, sans-serif; opacity: .45; }
 .route .here { opacity: 1; animation: hop .5s .25s cubic-bezier(.3, 1.8, .5, 1) both; }

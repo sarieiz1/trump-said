@@ -79,7 +79,6 @@ export class Actor {
     this.held = true;
     this.state = 'held';
     this.act = null;
-    this.path = null;
     this.t = 0;
     this.gx = this.x - x;
     this.gy = clamp(this.y - y, this.map.hero * 0.1, this.map.hero * 1.05);
@@ -163,7 +162,7 @@ export class Actor {
     this.t = 0;
     this.beat = 0;
     this.beatT = 0;
-    this.flip = 1;
+    this.flip = this.side === 'outside' ? this.zone.flip : 1;
     this.stroll = 9000 + Math.random() * 6000;
   }
 
@@ -219,6 +218,9 @@ export class Actor {
 
   _act(dt) {
     this.beatT += dt;
+    // small movements that belong to the activity; the feet stay where they are
+    if (this.act.bounce) this.lift = Math.abs(Math.sin((this.t / 330) * Math.PI)) * 26;
+    if (this.act.float) this.angle = Math.sin(this.t / 520) * 0.05;
     if (this.beatT > this.act.beat[this.beat]) {
       this.beatT = 0;
       this.beat ^= 1;
@@ -303,6 +305,11 @@ export class Actor {
       case 'steam': this.fx.add({ kind: 'puff', x: hx + h * 0.12, y: hy + h * 0.12, vy: -60, size: 9, life: 800 }); break;
       case 'flash': this.fx.burst('star', hx, hy, 4, { color: '#fff', size: 11, speed: 150, g: 0 }); break;
       case 'keys': this.fx.burst('crumb', hx + h * 0.1, hy + h * 0.25, 3, { color: '#fff', size: 9, speed: 110, up: 90, g: 420 }); break;
+      case 'knock': this.fx.add({ kind: 'text', text: 'טוק', x: hx + h * 0.36, y: hy, vy: -60, vx: 40, size: h * 0.11, life: 600 }); break;
+      case 'wobble': this.fx.add({ kind: 'drop', x: hx - h * 0.16, y: hy - h * 0.1, vx: -60, vy: -60, g: 420, size: 12, life: 600 }); break;
+      case 'effort': this.fx.add({ kind: 'drop', x: hx - h * 0.1, y: hy - h * 0.12, vx: -70, vy: -80, g: 420, size: 13, life: 650 }); break;
+      case 'speed': for (const d of [0.1, 0.3, 0.5]) this.fx.add({ kind: 'dash', x: this.x - h * 0.42, y: this.y - h * d - 20, r: Math.PI / 2, vx: -150, size: 14, life: 380, color: 'rgba(255,255,255,.85)' }); break;
+      case 'sun': say('אהה', { color: '#ffe9a8', size: h * 0.11 }); break;
       case 'idea': say('!', { color: '#ffd34d', size: h * 0.2 }); break;
     }
   }

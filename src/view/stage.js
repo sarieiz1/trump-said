@@ -1,4 +1,5 @@
 import { lineAt } from '../core/geometry.js';
+import { ATLAS } from '../data/atlas.js';
 import { SCENES } from '../data/scenes.js';
 import { computeLayout } from './layout.js';
 
@@ -92,16 +93,17 @@ export class Stage {
   }
 
   #sign(ctx) {
-    const { at, size, skew = -0.5 } = this.map.sign;
+    const [x, y, size] = this.map.sign;
+    const text = SCENES[this.place].sign;
     ctx.save();
-    ctx.translate(...at);
-    ctx.transform(1, skew, 0, 1, 0, 0);
-    ctx.font = `800 ${size}px Rubik`;
+    ctx.translate(x, y);
+    ctx.transform(1, -0.5, 0, 1, 0, 0); // lies on the wall
+    ctx.font = `800 ${text.length > 5 ? size * 0.6 : size}px Rubik`;
     ctx.fillStyle = '#23263a';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.direction = 'rtl';
-    ctx.fillText(SCENES[this.place].sign, 0, size * 0.06);
+    ctx.fillText(text, 0, size * 0.06);
     ctx.restore();
   }
 
@@ -118,6 +120,7 @@ export class Stage {
     const toWorld = () => ctx.setTransform(dpr * L.scale, 0, 0, dpr * L.scale, dpr * L.ox, dpr * L.oy);
     if (actor) {
       toWorld();
+      this.#people(ctx, time);
       if (actor.held) this.#edge(ctx, actor, time);
       actor.drawShadow(ctx);
       if (!actor.held) actor.draw(ctx, this.assets.images);
@@ -134,6 +137,34 @@ export class Stage {
     toWorld();
     if (actor?.held) actor.draw(ctx, this.assets.images);
     effects.draw(ctx);
+  }
+
+  /** Guests, clerks and dancers: always behind the man, never in his way. */
+  #people(ctx, time) {
+    const k = (this.map.hero * 0.84) / 480;
+    this.map.people.forEach(([sheet, frame, px, py, move, part = 1], i) => {
+      const img = this.assets.images[sheet];
+      if (!img) return;
+      const [x, y, w, h, ax, ay] = ATLAS[sheet][frame];
+      const t = time / 1000 + i * 0.7;
+      const dance = move === 'dance';
+      const hop = dance ? Math.abs(Math.sin(t * 4.6)) * 12 : 0;
+      const tilt = dance ? Math.sin(t * 4.6) * 0.07 : Math.sin(t * 1.3) * 0.012;
+      const sy = 1 + Math.sin(t * (dance ? 9.2 : 2.1)) * (dance ? 0.02 : 0.01);
+      ctx.save();
+      ctx.translate(px, py);
+      if (part === 1) {
+        ctx.fillStyle = 'rgba(20,16,50,.24)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, w * k * 0.4, w * k * 0.15, 0, 0, 7);
+        ctx.fill();
+      }
+      ctx.translate(0, -hop);
+      ctx.rotate(tilt);
+      ctx.scale(k * (2 - sy), k * sy);
+      ctx.drawImage(img, x, y, w, h * part, -ax, -ay, w, h * part);
+      ctx.restore();
+    });
   }
 
   /** While dragging, a plain white line shows where the shelter begins. Same in every round. */

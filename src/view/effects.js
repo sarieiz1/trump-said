@@ -47,6 +47,7 @@ function text(ctx, p, k, font = 'Fredoka') {
   const pop = Math.min(1, k * 7);
   ctx.scale(pop, pop);
   ctx.font = `700 ${p.size}px ${font}`;
+  ctx.direction = /[א-ת]/.test(p.text) ? 'rtl' : 'ltr';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
