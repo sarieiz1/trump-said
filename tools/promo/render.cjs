@@ -84,7 +84,7 @@ async function make(browser, fmt) {
   const plan = await pages[0].evaluate(() => window.soundtrack());
   const pcm = path.join(work, `${fmt}.pcm`);
   fs.writeFileSync(pcm, Buffer.from(await audio(await openPage(browser, '', HTML), plan), 'base64'));
-  const mp4 = path.join(root, 'marketing', `${NAMES[fmt]}.mp4`);
+  const mp4 = path.join(process.env.OUT ?? path.join(root, 'marketing'), `${NAMES[fmt]}.mp4`);
   fs.mkdirSync(path.dirname(mp4), { recursive: true });
   execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', '30', '-i', path.join(dir, '%04d.jpg'),
     '-f', 's16le', '-ar', '48000', '-ac', '2', '-i', pcm,
